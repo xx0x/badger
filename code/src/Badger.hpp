@@ -54,7 +54,7 @@ public:
      * @brief Version information for the Badger firmware.
      * @details The version class automatically parses it into colors during compilation.
      */
-    static constexpr Version version = Version::FromString("0.1.0");
+    static constexpr Version version = Version::FromString("0.2.0");
 
     /**
      * @brief Initializes the Badger hardware and application. Must be called before any other methods.
