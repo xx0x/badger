@@ -24,10 +24,13 @@ SOFTWARE.
 
 #include "testmode/TestMode.hpp"
 
+#include <algorithm>
 #include <iterator>
 
 #include "Badger.hpp"
+#include "dsp/math/math_utils.hpp"
 #include "dsp/math/qmath.hpp"
+#include "songs/test_song.hpp"
 
 namespace badger
 {
@@ -99,6 +102,16 @@ bool TestMode::Init()
     ding_envelope_ = 0;
     ding_attack_ = false;
     ding_request_ = Ding::NONE;
+    ding_volume_ = kDingVolume;
+
+    song_player_.Init(Badger::audio.GetSampleRate());
+    bass_osc_.Init(Badger::audio.GetSampleRate());
+    bass_osc_.SetWaveform(Oscillator::Waveform::SINE);
+    bass_envelope_ = 0;
+    bass_gate_ = false;
+    song_scheduled_ = false;
+    sines_off_request_ = false;
+    song_request_ = false;
 
     // MIDI goes straight to the checks, no passthrough (the Application would set that up, it isn't running)
     Badger::midi.EnablePassThrough(false);
@@ -136,6 +149,7 @@ void TestMode::UiLoop()
         UpdateLeds(now);
     }
 
+    UpdateSong(now);
     UpdateReport(now);
 }
 
@@ -146,15 +160,31 @@ void TestMode::AudioLoop(AudioInterface::Buffer output_buffer)
     {
         ding_request_ = Ding::NONE;
         ding_osc_.SetFrequency(ding == Ding::PASS ? kDingPassHz : kDingStepHz);
+        ding_volume_ = kDingVolume;
         ding_attack_ = true;
     }
 
+    // Same here, the UI loop only ever sets it
+    if (song_request_)
+    {
+        song_request_ = false;
+        song_player_.Play(kTestSong, kSongRepetitions);
+    }
+    song_player_.Process(output_buffer.size(), *this);
+
     static constexpr int32_t kAttackStep = Q15_MAX / static_cast<int32_t>(kDingAttackSamples);
+    static constexpr int32_t kBassAttackStep = Q15_MAX / static_cast<int32_t>(kBassAttackSamples);
+    static constexpr int32_t kBassReleaseStep = Q15_MAX / static_cast<int32_t>(kBassReleaseSamples);
+    const bool sines_off = sines_off_request_;
 
     for (auto &[left, right] : output_buffer)
     {
-        // Fade in after startup
-        if (fade_ < static_cast<uint32_t>(Q31_MAX) - fade_step_)
+        // Fade in after startup, out once everything has passed (at the same rate)
+        if (sines_off)
+        {
+            fade_ = fade_ > fade_step_ ? fade_ - fade_step_ : 0U;
+        }
+        else if (fade_ < static_cast<uint32_t>(Q31_MAX) - fade_step_)
         {
             fade_ += fade_step_;
         }
@@ -183,11 +213,83 @@ void TestMode::AudioLoop(AudioInterface::Buffer output_buffer)
         q15_t ding = 0;
         if (ding_envelope_ > 0)
         {
-            ding = q15_mult(q15_mult(ding_osc_.Process(), static_cast<q15_t>(ding_envelope_)), kDingVolume);
+            ding = q15_mult(q15_mult(ding_osc_.Process(), static_cast<q15_t>(ding_envelope_)), ding_volume_);
         }
 
-        left = q15_add(q15_mult(sine_left_.Process(), sine_gain), ding);
-        right = q15_add(q15_mult(sine_right_.Process(), sine_gain), ding);
+        // Song bass
+        if (bass_gate_)
+        {
+            bass_envelope_ = std::min<int32_t>(bass_envelope_ + kBassAttackStep, Q15_MAX);
+        }
+        else
+        {
+            bass_envelope_ = std::max<int32_t>(bass_envelope_ - kBassReleaseStep, 0);
+        }
+
+        q15_t voices = ding;
+        if (bass_envelope_ > 0)
+        {
+            const q15_t bass = q15_mult(q15_mult(bass_osc_.Process(), static_cast<q15_t>(bass_envelope_)), kBassVolume);
+            voices = q15_add(voices, bass);
+        }
+
+        // The sines are silent once faded out, no need to run them
+        if (fade_ == 0U)
+        {
+            left = static_cast<int16_t>(voices);
+            right = static_cast<int16_t>(voices);
+            continue;
+        }
+        left = q15_add(q15_mult(sine_left_.Process(), sine_gain), voices);
+        right = q15_add(q15_mult(sine_right_.Process(), sine_gain), voices);
+    }
+}
+
+// ----- Song -----
+
+void TestMode::UpdateSong(uint32_t now)
+{
+    // Once everything has passed: the sines fade out and the song follows the last ding
+    if (!sines_off_request_ && (kDebugPlaySongAtOnce || CountPassed() == CountTotal()))
+    {
+        sines_off_request_ = true;
+        song_scheduled_ = true;
+        song_start_ms_ = now + kSongDelayMs;
+    }
+
+    if (song_scheduled_ && TimeReached(now, song_start_ms_))
+    {
+        song_scheduled_ = false;
+        song_request_ = true;
+    }
+}
+
+void TestMode::NoteOn(size_t track, uint8_t note, uint8_t velocity)
+{
+    const float frequency = midi_note_to_freq(static_cast<float>(note));
+
+    if (track == kLeadTrack)
+    {
+        // Rises from wherever the previous note has decayed to, so a fast repeat doesn't click
+        ding_osc_.SetFrequency(frequency);
+        ding_volume_ = static_cast<q15_t>(kDingVolume * velocity / 127);
+        ding_attack_ = true;
+    }
+    else if (track == kBassTrack)
+    {
+        // Back to back notes keep the oscillator running: the pitch changes without a click
+        bass_osc_.SetFrequency(frequency);
+        bass_note_ = note;
+        bass_gate_ = true;
+    }
+}
+
+void TestMode::NoteOff(size_t track, uint8_t note)
+{
+    // The lead (ding) simply decays. The bass ends unless a newer note took over the voice.
+    if (track == kBassTrack && note == bass_note_)
+    {
+        bass_gate_ = false;
     }
 }
 

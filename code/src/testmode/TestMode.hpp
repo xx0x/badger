@@ -30,6 +30,7 @@ SOFTWARE.
 #include "app/SaveFile.hpp"
 #include "common/Color.hpp"
 #include "common/Midi.hpp"
+#include "dsp/sequencing/MidiPlayer.hpp"
 #include "dsp/synthesis/OscillatorQ15.hpp"
 #include "hardware/AnalogInputs.hpp"
 #include "hardware/AudioInterface.hpp"
@@ -54,9 +55,10 @@ namespace badger
  *          or all bright; some of the connections) and GREEN once complete. Every single step done blinks its LED
  *          white, so the progress can be followed without a computer. Nothing ever fails, a check just waits.
  *
- *          Meanwhile the audio plays a sine on each channel (55 Hz left, 220 Hz right) at half the default volume,
- *          faded in over the first second. Every step done also dings (a triangle, an octave higher when everything
- *          has passed). The USB is a serial port (instead of USB MIDI) which gets the full report, one line per item:
+ *          Meanwhile the audio plays a sine on each channel (C#2 = 69.3 Hz left, C#4 = 277.2 Hz right) at half the default volume,
+ *          faded in over the first second. Every step done also dings (an octave higher when everything has passed).
+ *          Once everything has passed, the sines fade out and a second after the last ding Test Song plays
+ *          (see songs/test_song.hpp), the lead on the ding voice and the bass on a sine. The USB is a serial port (instead of USB MIDI) which gets the full report, one line per item:
  * ```
  * BADGER Test Mode Results:
  * = INFO =
@@ -71,13 +73,18 @@ namespace badger
  * @author Vaclav Mach
  * @date 2026-12-02
  */
-class TestMode
+class TestMode : private MidiPlayer::Listener
 {
 public:
     /**
      * @brief Enter the test mode on every startup, no button needed. For debugging only, never in a release.
      */
     static constexpr bool kDebugAlwaysEnter = false;
+
+    /**
+     * @brief Play the song right away, as if everything had passed. For trying out songs only, never in a release.
+     */
+    static constexpr bool kDebugPlaySongAtOnce = false;
 
     /**
      * @brief Whether the test mode was asked for: NEXT held while turning the Badger on.
@@ -157,8 +164,9 @@ private:
 
     // ----- Audio -----
 
-    static constexpr float kSineLeftHz = 55.0f;
-    static constexpr float kSineRightHz = 220.0f;
+    /// C#2 and C#4, in the key of the song (see songs/test_song.hpp).
+    static constexpr float kSineLeftHz = 69.2957f;
+    static constexpr float kSineRightHz = 277.1826f;
 
     /// The sines play at half the default volume, so the dings stand out.
     static constexpr q15_t kSineVolume = SaveFile::kDefaultVolume / 2;
@@ -166,9 +174,9 @@ private:
     /// The sines fade in over this long after startup.
     static constexpr float kFadeInSeconds = 1.0f;
 
-    /// Ding for a step done (A5), and for the whole test passed (A6).
-    static constexpr float kDingStepHz = 880.0f;
-    static constexpr float kDingPassHz = 1760.0f;
+    /// Ding for a step done (C#6), and for the whole test passed (C#7).
+    static constexpr float kDingStepHz = 1108.7305f;
+    static constexpr float kDingPassHz = 2217.4610f;
 
     /// Peak volume of the ding (on both channels, on top of the sines).
     static constexpr q15_t kDingVolume = SaveFile::kDefaultVolume;
@@ -176,6 +184,25 @@ private:
     /// Ding envelope: a short linear attack (no click), then an exponential decay with a ~120 ms time constant.
     static constexpr uint32_t kDingAttackSamples = AudioInterface::kSampleRateHz * 2U / 1000U;
     static constexpr q15_t kDingDecay = q15(1.0f - 1.0f / (0.12f * static_cast<float>(AudioInterface::kSampleRateHz)));
+
+    // ----- Song -----
+
+    /// The song starts this long after everything has passed (after the last ding).
+    static constexpr uint32_t kSongDelayMs = 1000;
+
+    /// How many times the song's loop plays before its ending.
+    static constexpr uint32_t kSongRepetitions = 4;
+
+    /// Which song track plays on which voice.
+    static constexpr size_t kLeadTrack = 0;
+    static constexpr size_t kBassTrack = 1;
+
+    /// Level of the bass sine. The lead uses the ding's level, scaled by the note velocity.
+    static constexpr q15_t kBassVolume = SaveFile::kDefaultVolume;
+
+    /// Bass envelope: linear ramps, just long enough not to click.
+    static constexpr uint32_t kBassAttackSamples = AudioInterface::kSampleRateHz * 5U / 1000U;
+    static constexpr uint32_t kBassReleaseSamples = AudioInterface::kSampleRateHz * 40U / 1000U;
 
     // ----- State -----
 
@@ -289,6 +316,12 @@ private:
     static Color ProgressColor(Progress progress);
     static const char *ProgressName(Progress progress);
 
+    void UpdateSong(uint32_t now);
+
+    // MidiPlayer::Listener, called from the audio interrupt
+    void NoteOn(size_t track, uint8_t note, uint8_t velocity) override;
+    void NoteOff(size_t track, uint8_t note) override;
+
     void UpdateReport(uint32_t now);
     void BuildReport(uint32_t now);
     void AppendStatus(const char *name, bool passed);
@@ -325,7 +358,13 @@ private:
     bool report_pending_ = false;
     uint32_t next_report_ms_ = 0;
 
-    // Audio, owned by the audio interrupt except for ding_request_
+    // Song, owned by the UI loop
+    bool song_scheduled_ = false; ///< Everything has passed, the song is waiting for song_start_ms_
+    uint32_t song_start_ms_ = 0;
+
+    // Audio, owned by the audio interrupt except for the volatile requests set by the UI loop
+    volatile bool sines_off_request_ = false; ///< Fade the sines out (everything has passed)
+    volatile bool song_request_ = false;      ///< Start the song
     OscillatorQ15 sine_left_;
     OscillatorQ15 sine_right_;
     uint32_t fade_ = 0;      ///< Fade-in gain, Q31 (0 to Q31_MAX)
@@ -333,7 +372,13 @@ private:
     OscillatorQ15 ding_osc_;
     int32_t ding_envelope_ = 0; ///< Q15
     bool ding_attack_ = false;
+    q15_t ding_volume_ = kDingVolume; ///< Peak level of the current ding
     volatile Ding ding_request_ = Ding::NONE; ///< Set by the UI loop, taken by the audio interrupt
+    MidiPlayer song_player_;
+    OscillatorQ15 bass_osc_;
+    int32_t bass_envelope_ = 0; ///< Q15
+    bool bass_gate_ = false;
+    uint8_t bass_note_ = 0;
 };
 
 } // namespace badger

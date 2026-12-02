@@ -360,9 +360,9 @@ Then the checks start, in any order you like. Each LED shows one group:
 - **Light sensors**: cover each sensor (your palm can cover all three at once), then shine a light on each of them (a phone flashlight held close works well).
 - **Connections**: checked automatically, the right LED turns green within a second when all three are patched.
 
-Every single step that gets done blinks its LED <img src="./images/led-white.svg" alt="White" style="width:16px;height:16px" /> white and plays a short ding, so you can follow the progress even without a computer. When all three LEDs are green, the Badger passed, and the last ding is an octave higher.
+Every single step that gets done blinks its LED <img src="./images/led-white.svg" alt="White" style="width:16px;height:16px" /> white and plays a short ding, so you can follow the progress even without a computer. When all three LEDs are green, the Badger passed, and the last ding is an octave higher. The two test tones then fade out, and a second later the Badger plays a song as a reward.
 
-**Audio** is not checked automatically: put on headphones and listen for two clean, steady tones fading in over the first second – a deep one (55 Hz) on the left and the same note two octaves higher (220 Hz) on the right, at half the default volume. USB is not checked either.
+**Audio** is not checked automatically: put on headphones and listen for two clean, steady tones fading in over the first second – a deep one on the left and the same note two octaves higher on the right, at half the default volume. USB is not checked either.
 
 ### 3. Detailed report over USB (optional)
 

@@ -104,6 +104,7 @@ set(APP_SOURCES
   src/common/clocksources/InternalClockSource.cpp
   src/common/clocksources/MidiClockSource.cpp
   src/common/clocksources/ExternalClockSource.cpp
+  src/dsp/sequencing/MidiPlayer.cpp
   src/dsp/sequencing/TrackSequencer.cpp
   src/dsp/math/HyperRandomness.cpp
   src/dsp/control/AdsrEnv.cpp
