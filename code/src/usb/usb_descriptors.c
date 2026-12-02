@@ -24,8 +24,10 @@ SOFTWARE.
 
 /**
  * @file usb_descriptors.c
- * @brief USB descriptors for the Badger's USB MIDI device interface.
+ * @brief USB descriptors for the Badger's USB MIDI device interface, or the test mode's serial port.
  */
+
+#include "usb_descriptors.h"
 
 #include "py32f0xx.h"
 #include "tusb.h"
@@ -34,6 +36,25 @@ SOFTWARE.
 
 #define USB_VID 0xCafe
 #define USB_PID 0x4014
+/* The test mode is a different device (a serial port, no MIDI), so it gets its own PID:
+ * hosts cache what they learned about a VID/PID pair and would get confused otherwise. */
+#define USB_PID_TEST_MODE 0x4015
+
+static bool test_mode = false;
+
+void usb_descriptors_select_test_mode(void)
+{
+    test_mode = true;
+}
+
+enum
+{
+    STRID_LANGID = 0,
+    STRID_MANUFACTURER,
+    STRID_PRODUCT,
+    STRID_SERIAL,
+    STRID_TEST_MODE,
+};
 
 static tusb_desc_device_t const desc_device = {
     .bLength = sizeof(tusb_desc_device_t),
@@ -48,15 +69,35 @@ static tusb_desc_device_t const desc_device = {
     .idProduct = USB_PID,
     .bcdDevice = 0x0100,
 
-    .iManufacturer = 0x01,
-    .iProduct = 0x02,
-    .iSerialNumber = 0x03,
+    .iManufacturer = STRID_MANUFACTURER,
+    .iProduct = STRID_PRODUCT,
+    .iSerialNumber = STRID_SERIAL,
+
+    .bNumConfigurations = 0x01};
+
+/* TinyUSB's CDC descriptor carries an IAD, so the device has to announce it uses them. */
+static tusb_desc_device_t const desc_device_test_mode = {
+    .bLength = sizeof(tusb_desc_device_t),
+    .bDescriptorType = TUSB_DESC_DEVICE,
+    .bcdUSB = 0x0200,
+    .bDeviceClass = TUSB_CLASS_MISC,
+    .bDeviceSubClass = MISC_SUBCLASS_COMMON,
+    .bDeviceProtocol = MISC_PROTOCOL_IAD,
+    .bMaxPacketSize0 = CFG_TUD_ENDPOINT0_SIZE,
+
+    .idVendor = USB_VID,
+    .idProduct = USB_PID_TEST_MODE,
+    .bcdDevice = 0x0100,
+
+    .iManufacturer = STRID_MANUFACTURER,
+    .iProduct = STRID_TEST_MODE,
+    .iSerialNumber = STRID_SERIAL,
 
     .bNumConfigurations = 0x01};
 
 uint8_t const *tud_descriptor_device_cb(void)
 {
-    return (uint8_t const *)&desc_device;
+    return (uint8_t const *)(test_mode ? &desc_device_test_mode : &desc_device);
 }
 
 enum
@@ -80,25 +121,46 @@ static uint8_t const desc_fs_configuration[] = {
     /* Interface number, string index, EP Out & EP In address, EP size */
     TUD_MIDI_DESCRIPTOR(ITF_NUM_MIDI, 0, EPNUM_MIDI_OUT, (0x80 | EPNUM_MIDI_IN), 64)};
 
-uint8_t const *tud_descriptor_configuration_cb(uint8_t index)
-{
-    (void)index; /* for multiple configurations */
-    return desc_fs_configuration;
-}
+TU_VERIFY_STATIC(sizeof(desc_fs_configuration) == CONFIG_TOTAL_LEN, "Configuration length is off");
 
 enum
 {
-    STRID_LANGID = 0,
-    STRID_MANUFACTURER,
-    STRID_PRODUCT,
-    STRID_SERIAL,
+    ITF_NUM_TEST_CDC = 0,
+    ITF_NUM_TEST_CDC_DATA,
+    ITF_NUM_TEST_TOTAL
 };
+
+#define CONFIG_TEST_MODE_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN)
+
+/* Only one of the two configurations is ever in use, so the endpoint numbers may overlap the MIDI ones.
+ * Same rule as above though: IN and OUT on different endpoint numbers (6 endpoints in total, EP0 included). */
+#define EPNUM_TEST_CDC_OUT 0x01
+#define EPNUM_TEST_CDC_IN 0x02
+#define EPNUM_TEST_CDC_NOTIFY 0x03
+
+static uint8_t const desc_fs_configuration_test_mode[] = {
+    /* Config number, interface count, string index, total length, attribute, power in mA */
+    TUD_CONFIG_DESCRIPTOR(1, ITF_NUM_TEST_TOTAL, 0, CONFIG_TEST_MODE_TOTAL_LEN, 0x00, 100),
+
+    /* Interface number, string index, EP notification address and size, EP data address (out, in) and size */
+    TUD_CDC_DESCRIPTOR(ITF_NUM_TEST_CDC, STRID_TEST_MODE, (0x80 | EPNUM_TEST_CDC_NOTIFY), 8, EPNUM_TEST_CDC_OUT,
+                       (0x80 | EPNUM_TEST_CDC_IN), 64)};
+
+TU_VERIFY_STATIC(sizeof(desc_fs_configuration_test_mode) == CONFIG_TEST_MODE_TOTAL_LEN,
+                 "Test mode configuration length is off");
+
+uint8_t const *tud_descriptor_configuration_cb(uint8_t index)
+{
+    (void)index; /* for multiple configurations */
+    return test_mode ? desc_fs_configuration_test_mode : desc_fs_configuration;
+}
 
 static char const *string_desc_arr[] = {
     (const char[]){0x09, 0x04}, /* 0: supported language is English (0x0409) */
     "xx0x",                     /* 1: Manufacturer */
     "The Badger",               /* 2: Product */
     NULL,                       /* 3: Serial, built from the MCU unique ID */
+    "The Badger Test Mode",     /* 4: Product in the test mode, also the CDC interface name */
 };
 
 static uint16_t desc_str[32 + 1];

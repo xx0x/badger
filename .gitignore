@@ -17,3 +17,4 @@ gerber/
 .history
 .cache
 *.kicad_prl
+utils/test-mode/.venv

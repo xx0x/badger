@@ -27,6 +27,18 @@ SOFTWARE.
 
 #include "py32f0xx_hal.h"
 #include "tusb.h"
+#include "usb/usb_descriptors.h"
+
+// The test mode's serial port was opened or closed by a terminal
+extern "C" void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts)
+{
+    (void)itf;
+    (void)rts;
+    if (badger::UsbMidiHandler::instance_ != nullptr)
+    {
+        badger::UsbMidiHandler::instance_->HandleSerialLineState(dtr);
+    }
+}
 
 namespace badger
 {
@@ -42,8 +54,15 @@ extern "C" uint32_t tusb_time_millis_api(void)
     return HAL_GetTick();
 }
 
-bool UsbMidiHandler::Init()
+bool UsbMidiHandler::Init(Mode mode)
 {
+    mode_ = mode;
+    instance_ = this;
+    if (mode_ == Mode::TEST_MODE_SERIAL)
+    {
+        usb_descriptors_select_test_mode();
+    }
+
     __HAL_RCC_SYSCFG_CLK_ENABLE();
     __HAL_RCC_PWR_CLK_ENABLE();
     __HAL_RCC_USB_CLK_ENABLE();
@@ -80,6 +99,15 @@ void UsbMidiHandler::Update()
     }
 
     tud_task();
+
+    if (mode_ == Mode::TEST_MODE_SERIAL)
+    {
+        // Nothing is expected from the host, whatever it sends is dropped
+        tud_cdc_read_flush();
+        // Send out what's queued right away, rather than once a whole packet has gathered
+        tud_cdc_write_flush();
+        return;
+    }
 
     uint8_t buffer[kReadBufferSize];
     while (true)
@@ -163,7 +191,40 @@ uint8_t UsbMidiHandler::GetChannel() const
 
 bool UsbMidiHandler::IsConnected() const
 {
-    return initialized_ && tud_midi_mounted();
+    return initialized_ && mode_ == Mode::MIDI && tud_midi_mounted();
+}
+
+size_t UsbMidiHandler::WriteSerial(const char *data, size_t length)
+{
+    if (data == nullptr || length == 0 || !IsSerialOpen())
+    {
+        return 0;
+    }
+
+    return tud_cdc_write(data, static_cast<uint32_t>(length));
+}
+
+bool UsbMidiHandler::IsSerialOpen() const
+{
+    return initialized_ && mode_ == Mode::TEST_MODE_SERIAL && tud_cdc_connected();
+}
+
+bool UsbMidiHandler::TakeSerialOpened()
+{
+    const bool opened = serial_opened_;
+    serial_opened_ = false;
+    return opened;
+}
+
+void UsbMidiHandler::HandleSerialLineState(bool dtr)
+{
+    // Whatever is left in the TX FIFO from a terminal that closed stays there: emptying the FIFO
+    // under an armed transfer is asking for trouble. The report starts with a header line anyway.
+    if (dtr && !serial_dtr_)
+    {
+        serial_opened_ = true;
+    }
+    serial_dtr_ = dtr;
 }
 
 } // namespace badger

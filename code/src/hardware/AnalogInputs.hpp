@@ -167,6 +167,22 @@ public:
         return RawCvToSemitones(GetCvInValue());
     }
 
+    /**
+     * @brief Get the raw potentiometer value (0-4095), bypassing the freeze handling of ReadPot().
+     */
+    uint16_t GetPotRawValue(Pot pot) const
+    {
+        return GetRawValue(PotToAnalogInput(pot));
+    }
+
+    /**
+     * @brief Get the raw light sensor value (0-4095), higher is brighter.
+     */
+    uint16_t GetLightSensorRawValue(LightSensor light_sensor) const
+    {
+        return GetRawValue(LightSensorToAnalogInput(light_sensor));
+    }
+
 private:
     /**
      * @brief Below this raw ADC reading, the CV input is treated as 0V to reject noise picked up

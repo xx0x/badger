@@ -31,6 +31,8 @@ SOFTWARE.
 #include <cstddef>
 #include <cstdint>
 
+extern "C" void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts);
+
 namespace badger
 {
 
@@ -39,6 +41,9 @@ namespace badger
  * @details Mirrors `MidiHandler` (they share `MidiParser`), so notes, control changes and
  *          realtime messages behave identically on both ports. There is deliberately no
  *          USB IN -> USB OUT passthrough, which would loop straight back into the host.
+ *
+ *          In the test mode the device is a USB serial port (CDC) instead, with no MIDI at all,
+ *          see Mode::TEST_MODE_SERIAL.
  * @author Vaclav Mach
  * @date 2026-08-21
  */
@@ -61,10 +66,20 @@ public:
     using PassThroughCallback = void (*)(const uint8_t *data, size_t length);
 
     /**
+     * @brief Which device the Badger presents to the host.
+     */
+    enum class Mode
+    {
+        MIDI,             ///< USB MIDI device, normal operation
+        TEST_MODE_SERIAL, ///< USB serial port (CDC) for the test mode report, no MIDI
+    };
+
+    /**
      * @brief Initialize the USB peripheral and the TinyUSB device stack.
+     * @param mode Which device to present, it can't be changed afterwards.
      * @return True if initialization was successful, false otherwise.
      */
-    bool Init();
+    bool Init(Mode mode = Mode::MIDI);
 
     /**
      * @brief Runs the USB device task and parses whatever the host has sent.
@@ -141,7 +156,39 @@ public:
      */
     bool IsConnected() const;
 
+    /**
+     * @brief Queues text to the serial port, as much of it as fits into the TX FIFO right now.
+     * @details Only in Mode::TEST_MODE_SERIAL and only while a terminal has the port open (DTR set),
+     *          nothing is written otherwise.
+     * @param data Text to send.
+     * @param length Number of bytes.
+     * @return Number of bytes actually queued, call again with the rest later.
+     */
+    size_t WriteSerial(const char *data, size_t length);
+
+    /**
+     * @brief Whether a terminal has the serial port open (DTR set). Always false outside of the test mode.
+     */
+    bool IsSerialOpen() const;
+
+    /**
+     * @brief Whether a terminal opened the serial port since the last call.
+     */
+    bool TakeSerialOpened();
+
 private:
+    /**
+     * @brief TinyUSB's CDC line state callback lands here.
+     */
+    friend void ::tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts);
+    void HandleSerialLineState(bool dtr);
+
+    static inline UsbMidiHandler *instance_ = nullptr;
+
+    Mode mode_ = Mode::MIDI;
+    bool serial_dtr_ = false;
+    bool serial_opened_ = false;
+
     /**
      * @brief USB MIDI virtual cable used for all traffic. The Badger exposes a single port.
      */

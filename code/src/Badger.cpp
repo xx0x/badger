@@ -50,11 +50,18 @@ void Badger::Init()
           analog_inputs.Init() &&
           buttons.Init() &&
           connectivity.Init() &&
-          midi.Init() &&
-          usb_midi.Init() &&
+          midi.Init()))
+    {
+        ErrorHandler();
+    }
+
+    // NEXT held on startup: the test mode replaces the application, and the USB becomes a serial port for its report
+    test_mode_active_ = TestMode::IsRequested(buttons);
+
+    if (!(usb_midi.Init(test_mode_active_ ? UsbMidiHandler::Mode::TEST_MODE_SERIAL : UsbMidiHandler::Mode::MIDI) &&
           leds.Init() &&
           eeprom.Init() &&
-          app.Init()))
+          (test_mode_active_ ? test_mode.Init() : app.Init())))
     {
         ErrorHandler();
     }
@@ -79,6 +86,13 @@ void Badger::UiLoop()
     midi.Update();
     usb_midi.Update();
 
+    if (test_mode_active_)
+    {
+        test_mode.UiLoop();
+        leds.Update();
+        return;
+    }
+
     // Handle layers
     // Must be called before application UI Loop to freeze pots on layer change and clear button release events
     layers.Update();
@@ -92,6 +106,11 @@ void Badger::UiLoop()
 
 void Badger::AudioLoop(AudioInterface::Buffer output_buffer)
 {
+    if (test_mode_active_)
+    {
+        test_mode.AudioLoop(output_buffer);
+        return;
+    }
     app.AudioLoop(output_buffer);
 }
 

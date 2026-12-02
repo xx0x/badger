@@ -124,6 +124,7 @@ set(APP_SOURCES
   src/hardware/Leds.cpp
   src/hardware/MidiHandler.cpp
   src/hardware/UsbMidiHandler.cpp
+  src/testmode/TestMode.cpp
   src/usb/usb_descriptors.c
   src/py32f071_it.c
   src/py32f071_hal_msp.c
@@ -154,7 +155,7 @@ set(HAL_SOURCES
   lib/PY32F071_HAL_Driver/Src/py32f071_hal_uart.c
 )
 
-# TinyUSB device stack, MIDI class only, on the Mentor MUSB controller the PY32F071 uses.
+# TinyUSB device stack, MIDI class (CDC for the test mode), on the Mentor MUSB controller the PY32F071 uses.
 set(TINYUSB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib/tinyusb")
 
 if(NOT EXISTS "${TINYUSB_DIR}/src/tusb.c")
@@ -166,6 +167,7 @@ set(TINYUSB_SOURCES
   ${TINYUSB_DIR}/src/common/tusb_fifo.c
   ${TINYUSB_DIR}/src/device/usbd.c
   ${TINYUSB_DIR}/src/class/midi/midi_device.c
+  ${TINYUSB_DIR}/src/class/cdc/cdc_device.c
   ${TINYUSB_DIR}/src/portable/mentor/musb/dcd_musb.c
 )
 

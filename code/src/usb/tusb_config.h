@@ -24,7 +24,8 @@ SOFTWARE.
 
 /**
  * @file tusb_config.h
- * @brief TinyUSB configuration for the Badger: a single USB MIDI device interface.
+ * @brief TinyUSB configuration for the Badger: a single USB MIDI device interface,
+ *        or, in the test mode, a single CDC serial port.
  */
 
 #pragma once
@@ -49,8 +50,8 @@ extern "C" {
 
 #define CFG_TUD_ENDPOINT0_SIZE 64
 
-/* Only the MIDI class is used, everything else stays out of the build. */
-#define CFG_TUD_CDC 0
+/* MIDI in normal operation, CDC only in the test mode (see usb_descriptors.c). */
+#define CFG_TUD_CDC 1
 #define CFG_TUD_MSC 0
 #define CFG_TUD_HID 0
 #define CFG_TUD_MIDI 1
@@ -59,6 +60,12 @@ extern "C" {
 /* One full-speed bulk packet worth of buffering in each direction. */
 #define CFG_TUD_MIDI_RX_BUFSIZE 64
 #define CFG_TUD_MIDI_TX_BUFSIZE 64
+
+/* The test mode report is streamed into the TX FIFO piece by piece, it doesn't have to fit whole.
+ * Nothing is ever read from the host, the RX side stays minimal. */
+#define CFG_TUD_CDC_RX_BUFSIZE 64
+#define CFG_TUD_CDC_TX_BUFSIZE 512
+#define CFG_TUD_CDC_EP_BUFSIZE 64
 
 #ifdef __cplusplus
 }

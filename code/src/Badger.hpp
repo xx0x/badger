@@ -36,6 +36,7 @@ SOFTWARE.
 
 #include "app/Application.hpp"
 #include "common/Version.hpp"
+#include "testmode/TestMode.hpp"
 
 namespace badger
 {
@@ -133,7 +134,22 @@ public:
      */
     static inline Application app;
 
+    /**
+     * @brief The self-test, runs instead of the Application when NEXT is held on startup.
+     */
+    static inline TestMode test_mode;
+
+    /**
+     * @brief Whether the Badger runs the test mode instead of the Application (until turned off).
+     */
+    static bool IsTestModeActive()
+    {
+        return test_mode_active_;
+    }
+
 private:
+    static inline bool test_mode_active_ = false;
+
     /**
      * @brief Selects which oscillator drives the system clock (via PLL, x2, to 48MHz).
      * @note 48MHz is deliberate rather than the 72MHz the F071 can reach with PLL x3:

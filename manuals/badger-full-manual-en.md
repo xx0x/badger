@@ -18,7 +18,7 @@ Plug The Badger into USB power and slide the power switch to the right. It boots
 
 **Connections:**
 
-- USB-C (Power, USB MIDI, Firmware Update)
+- USB-C (Power, USB MIDI, Firmware Update, Test Mode report)
 - Headphone Out (TRS Jack, 200mW/channel @ 32Ω)
 - MIDI In / MIDI Out (TRS Jack, Type A)
 - Clock In / Clock Out (patch points, 0–5V)
@@ -328,3 +328,90 @@ Hold **all three buttons together for 3 seconds**. All three LEDs blink 8 times,
 | 1.0.0   | <img src="./images/led-green.svg" alt="Green" style="width:16px;height:16px" /><img src="./images/led-none.svg" alt="None" style="width:16px;height:16px" /><img src="./images/led-none.svg" alt="None" style="width:16px;height:16px" />     |
 | 1.0.1   | <img src="./images/led-green.svg" alt="Green" style="width:16px;height:16px" /><img src="./images/led-none.svg" alt="None" style="width:16px;height:16px" /><img src="./images/led-green.svg" alt="Green" style="width:16px;height:16px" />     |
 | 1.0.2   | <img src="./images/led-green.svg" alt="Green" style="width:16px;height:16px" /><img src="./images/led-none.svg" alt="None" style="width:16px;height:16px" /><img src="./images/led-blue.svg" alt="Blue" style="width:16px;height:16px" />       |
+
+## Test Mode
+
+The test mode checks that every control, light sensor and connection works – handy after building a Badger kit, or when something seems off. Nothing in it can “fail”: a check just waits until it's done, so whatever stays unfinished points to the part that needs attention.
+
+**Before you start**, patch these three connections (they are checked automatically):
+
+- **MIDI OUT → MIDI IN** with a TRS MIDI cable
+- **CLOCK OUT → CLOCK IN** with a patch cable
+- **TRUE → CV IN** with a banana cable
+
+**Enter it** by holding **NEXT** while turning the Badger on. There's no way out other than turning the Badger off.
+
+### 1. LED test
+
+Right after startup, each LED lights up on its own, a quarter of a second at a time: red on the left, center and right LED, then green, then blue. Check that every LED shows all three colors cleanly.
+
+### 2. The checks
+
+Then the checks start, in any order you like. Each LED shows one group:
+
+| LED    | Group         | <img src="./images/led-red.svg" alt="Red" style="width:16px;height:16px" /> Red          | <img src="./images/led-yellow.svg" alt="Yellow" style="width:16px;height:16px" /> Yellow                                   | <img src="./images/led-green.svg" alt="Green" style="width:16px;height:16px" /> Green          |
+| ------ | ------------- | ------------------ | ---------------------------------------------- | -------------------- |
+| Left   | Controls      | nothing done yet   | all buttons **or** all knobs done              | everything done      |
+| Center | Light sensors | nothing done yet   | all sensors dark **or** all sensors bright     | everything done      |
+| Right  | Connections   | none working       | some working                                   | all three working    |
+
+- **Buttons**: press and release PREV, RAND and NEXT. NEXT has to be released after startup and pressed again.
+- **Knobs**: turn RHYTHM, SOUND and MELODY fully left and fully right.
+- **Light sensors**: cover each sensor (your palm can cover all three at once), then shine a light on each of them (a phone flashlight held close works well).
+- **Connections**: checked automatically, the right LED turns green within a second when all three are patched.
+
+Every single step that gets done blinks its LED <img src="./images/led-white.svg" alt="White" style="width:16px;height:16px" /> white and plays a short ding, so you can follow the progress even without a computer. When all three LEDs are green, the Badger passed, and the last ding is an octave higher.
+
+**Audio** is not checked automatically: put on headphones and listen for two clean, steady tones fading in over the first second – a deep one (55 Hz) on the left and the same note two octaves higher (220 Hz) on the right, at half the default volume. USB is not checked either.
+
+### 3. Detailed report over USB (optional)
+
+In the test mode the Badger isn't a USB MIDI device: it shows up on the computer as a serial port called *The Badger Test Mode*, which receives a detailed report about four times a second. Every button, knob, light sensor and connection has its own line with its current reading, so you can see exactly what's done and what isn't:
+
+```
+BADGER Test Mode Results:
+= INFO =
+Version: 0.1.0
+Serial: 4150345035393518003F1147
+Uptime: 16 s
+Stage: TESTING
+Result: PENDING, 6 of 12 passed
+
+= CONTROLS = (left LED: YELLOW)
+BUTTON_PREV       OK  released
+BUTTON_RAND       OK  released
+BUTTON_NEXT       OK  released
+POT_RHYTHM        --  value 3139  low OK  high --
+POT_SOUND         --  value 1318  low --  high --
+POT_MELODY        --  value 1853  low --  high --
+
+= LIGHT SENSORS = (center LED: RED)
+LIGHT_Q1          --  value   79  dark OK  bright --
+LIGHT_Q2          --  value  412  dark --  bright --
+LIGHT_Q3          --  value   79  dark OK  bright --
+
+= CONNECTIONS = (right LED: GREEN)
+MIDI_SELF_PATCH   OK  messages 16/16  (MIDI OUT -> MIDI IN)
+CLOCK_SELF_PATCH  OK  levels 16/16  (CLOCK OUT -> CLOCK IN)
+CV_IN_TRUE_5V     OK  value 3605  (TRUE -> CV IN)
+= END =
+```
+
+- `OK` means done, `--` means still waiting. Knobs need both `low` and `high`, light sensors both `dark` and `bright`.
+- `value` is the live reading (0–4095), so a knob or sensor that doesn't respond at all is easy to spot. A light sensor counts as dark at 200 or below and as bright at 1200 or above – loose on purpose, it only shows the sensor isn't shorted or damaged. Each has to stay there for a moment.
+- `messages` and `levels` count the MIDI messages and clock levels that came back through the patch cables in a row. CV IN needs to read above 3200 (about 4.4V) for a moment.
+- `Result: PASS` means everything is done.
+
+To watch it, use the monitor script in [utils/test-mode](../utils/test-mode). It finds the Badger by itself, redraws the screen with every report and reconnects when the Badger restarts. Quit with Esc, Q or Ctrl-C. On macOS and Linux, the launcher sets up everything it needs on the first run (only Python 3 has to be installed):
+
+```sh
+./utils/test-mode/badger_test_mode.sh
+```
+
+Or run it with your own Python, which needs `pip install pyserial` (this works on Windows too):
+
+```sh
+python3 utils/test-mode/badger_test_mode.py
+```
+
+Any serial terminal works too (the baud rate doesn't matter), for example `screen /dev/cu.usbmodem* 115200` on macOS.
