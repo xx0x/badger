@@ -150,6 +150,7 @@ void Application::ApplySaveFile()
     {
         volume_ = save_file_.volume;
     }
+    Badger::audio.SetVolume(volume_);
 
     if (save_file_.internal_clock_pulse_period > 0)
     {
@@ -515,6 +516,7 @@ void Application::UiLoop()
             if (new_volume != volume_)
             {
                 volume_ = new_volume;
+                Badger::audio.SetVolume(new_volume);
                 save_file_.volume = new_volume;
                 save_file_dirty_ = true;
             }
@@ -807,14 +809,14 @@ void Application::AudioLoop(AudioInterface::Buffer output_buffer)
         // Run the normal preset audio loop
         presets_.GetCurrent().AudioLoop(output_buffer);
 
-        // Apply volume, volume compensation, and MIDI velocity gain
-        // Volume and compensation hold for the whole block, only the velocity gain slews per frame,
-        // so they are combined into a single gain up front instead of multiplying every sample three times
-        const q15_t block_gain = q15_mult(volume_, presets_.GetCurrent().GetVolumeCompensation());
+        // Apply volume compensation and MIDI velocity gain.
+        // The master volume is applied later, by the AudioInterface to the DAC only, so the USB audio stream
+        // gets the full level whatever the volume knob says.
+        const q15_t compensation = presets_.GetCurrent().GetVolumeCompensation();
         for (auto &[left, right] : output_buffer)
         {
             SlewMidiVelocityGain();
-            const q15_t gain = q15_mult(block_gain, midi_velocity_gain_current_);
+            const q15_t gain = q15_mult(compensation, midi_velocity_gain_current_);
             left = q15_mult(left, gain);
             right = q15_mult(right, gain);
         }
@@ -825,7 +827,7 @@ void Application::AudioLoop(AudioInterface::Buffer output_buffer)
         // Play version announcement
         for (auto &frame : output_buffer)
         {
-            const q15_t sample = q15_mult(version_sample_player_.Process(), volume_);
+            const q15_t sample = version_sample_player_.Process(); // The AudioInterface applies the volume
             frame = {sample, sample};
         }
 #endif

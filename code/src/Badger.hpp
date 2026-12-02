@@ -32,6 +32,7 @@ SOFTWARE.
 #include "hardware/Layers.hpp"
 #include "hardware/Leds.hpp"
 #include "hardware/MidiHandler.hpp"
+#include "hardware/UsbAudio.hpp"
 #include "hardware/UsbMidiHandler.hpp"
 
 #include "app/Application.hpp"
@@ -118,6 +119,8 @@ public:
      * @brief Access to global UsbMidiHandler instance (USB MIDI).
      */
     static inline UsbMidiHandler usb_midi;
+
+    static inline UsbAudio usb_audio;
 
     /**
      * @brief Access to global EEPROM instance, holding the persistent settings.

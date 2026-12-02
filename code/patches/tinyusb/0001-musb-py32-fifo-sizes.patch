@@ -1,0 +1,23 @@
+Fix the PY32 USB FIFO size table in the MUSB driver.
+
+TinyUSB lists EP1 as 512 B and EP5 as 64 B. Measured on a PY32F071 (MAXP, in 8 byte units,
+saturates at 8 on EP1, 16 on EP2..4 and 64 on EP5) it is the other way round: EP1 = 64 B, EP5 = 512 B.
+With the wrong table the 196 B USB audio endpoint silently sends only 64 B per packet.
+Still wrong upstream as of tinyusb 450bad67b (2026-12).
+
+diff --git a/src/portable/mentor/musb/dcd_musb.c b/src/portable/mentor/musb/dcd_musb.c
+index 8a2323749..b73caca12 100644
+--- a/src/portable/mentor/musb/dcd_musb.c
++++ b/src/portable/mentor/musb/dcd_musb.c
+@@ -236,8 +236,9 @@ TU_ATTR_ALWAYS_INLINE static inline bool hwfifo_config(musb_regs_t* musb, unsign
+ 
+   #if defined(TUP_USBIP_MUSB_PY32)
+   (void) musb; (void) is_rx; (void) double_packet;
+-  // Puya FIFO sizes: EP0 = 64 B, EP1 = 512 B, EP2..4 = 128 B, EP5 = 64 B, shared between IN and OUT.
+-  static const uint16_t py32_fifo_size[] = { 64, 512, 128, 128, 128, 64 };
++  // Puya FIFO sizes: EP0 = 64 B, EP1 = 64 B, EP2..4 = 128 B, EP5 = 512 B, shared between IN and OUT.
++  // Measured on a PY32F071: MAXP (in 8 byte units) saturates at 8 on EP1, 16 on EP2..4 and 64 on EP5.
++  static const uint16_t py32_fifo_size[] = { 64, 64, 128, 128, 128, 512 };
+   return epnum < TU_ARRAY_SIZE(py32_fifo_size) && mps <= py32_fifo_size[epnum];
+   #elif defined(TUP_USBIP_MUSB_ADI)
+   // AnalogDevice FIFO sizes: EP1..7 = 512 B, EP8..9 = 2048 B, EP10..11 = 4096 B.

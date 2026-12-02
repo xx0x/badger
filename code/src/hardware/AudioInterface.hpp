@@ -30,6 +30,7 @@ SOFTWARE.
 #include <span>
 #include <tuple>
 
+#include "dsp/math/qmath.hpp"
 #include "py32f0xx_hal.h"
 
 extern "C" void DMA1_Channel1_IRQHandler(void);
@@ -59,8 +60,8 @@ namespace badger
  *     Repeating the frame instead would leave a real 24 kHz staircase on the output, whose
  *     images sit just above the audio band - exactly what an analog reconstruction filter
  *     cannot remove without also eating the treble.
- *   - This allows more complex audio processing at still reasonable sample rate, and keeps the
- *     buffer layout ready for a 48 kHz USB audio path later on.
+ *   - This allows more complex audio processing at still reasonable sample rate, while the DAC and
+ *     the USB audio stream (see SetOutputTap()) get the full 48 kHz.
  *
  * Resulting rates:
  * - DAC output rate: 48 kHz
@@ -93,8 +94,16 @@ public:
     using Callback = void (*)(Buffer output_buffer);
 
     /**
+     * @brief Receives every stereo frame the DAC converts, at the DAC rate, after the interpolation
+     *        but before the volume (see SetVolume()), so the stream keeps the full resolution.
+     * @details Each frame is packed the way a 16-bit stereo USB audio stream carries it: left in the low half,
+     *          right in the high half, both little-endian. Called from the audio DMA interrupt, once a block.
+     */
+    using OutputTap = void (*)(std::span<const uint32_t> frames);
+
+    /**
      * @brief Rate at which the DAC converts samples, driven by TIM6.
-     * @details Kept at 48 kHz so the buffer layout matches a future USB audio endpoint.
+     * @details Kept at 48 kHz, the rate of the USB audio stream, which gets exactly these samples.
      */
     static constexpr uint32_t kDacSampleRateHz = 48000U;
 
@@ -119,6 +128,24 @@ public:
      * @param callback User callback that renders PCM samples for output.
      */
     bool StartAudio(Callback callback);
+
+    /**
+     * @brief Hand every frame the DAC converts to @p tap as well, e.g. to stream it over USB.
+     * @param tap Receiver of the frames, or nullptr for none.
+     */
+    void SetOutputTap(OutputTap tap)
+    {
+        output_tap_ = tap;
+    }
+
+    /**
+     * @brief Set the master volume, applied to the DAC output only, after the output tap.
+     * @param volume Gain, Q15_MAX (the default) leaves the samples as they are.
+     */
+    void SetVolume(q15_t volume)
+    {
+        volume_ = volume;
+    }
 
     /**
      * @brief Enable or disable the headphone amplifier.
@@ -161,9 +188,18 @@ private:
                   "Audio callback downscale must divide DMA half-buffer size");
 
     /**
-     * @brief Converts a stereo frame into a DHR12RD word feeding both DAC channels.
+     * @brief Converts a stereo frame, scaled by @p volume, into a DHR12RD word feeding both DAC channels.
      */
-    static uint32_t ToDualDacWord(Sample sample);
+    static uint32_t ToDualDacWord(Sample sample, q15_t volume);
+
+    /**
+     * @brief Packs a stereo frame for the output tap, see OutputTap.
+     */
+    static constexpr uint32_t ToTapFrame(int16_t left, int16_t right)
+    {
+        return static_cast<uint32_t>(static_cast<uint16_t>(left)) |
+               (static_cast<uint32_t>(static_cast<uint16_t>(right)) << 16U);
+    }
 
     bool InitPins();
     bool InitTimer();
@@ -186,6 +222,8 @@ private:
     TIM_HandleTypeDef sample_timer_{};
     DMA_HandleTypeDef dac_dma_{};
     Callback callback_ = nullptr;
+    volatile OutputTap output_tap_ = nullptr;
+    volatile q15_t volume_ = Q15_MAX;
 
     // Last frame the callback produced, the starting point for the next interpolation ramp.
     Sample previous_sample_{0, 0};

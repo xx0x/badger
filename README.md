@@ -16,6 +16,7 @@ See [badger-full-manual-en.md](./manuals/badger-full-manual-en.md) or [badger-fu
 - 256 B EEPROM to store settings
 - MIDI in, MIDI out (TRS Jack, Type A)
 - USB MIDI
+- USB audio out with full 16-bit audio quality
 - Stereo audio out using a 12-bit DAC
 - Headphone amplifier with 200mW per channel at 32Ω load
 - Patch points for analog clock in and out

@@ -30,13 +30,14 @@ namespace badger
 {
 AudioInterface *AudioInterface::instance_ = nullptr;
 
-uint32_t AudioInterface::ToDualDacWord(Sample sample)
+uint32_t AudioInterface::ToDualDacWord(Sample sample, q15_t volume)
 {
     const auto [left, right] = sample;
 
-    // Offset binary, then down to the DAC's 12 bits.
-    const uint32_t left_value = static_cast<uint32_t>(static_cast<uint16_t>(left) ^ 0x8000U) >> 4U;
-    const uint32_t right_value = static_cast<uint32_t>(static_cast<uint16_t>(right) ^ 0x8000U) >> 4U;
+    // Volume and the drop to the DAC's 12 bits in one shift (15 + 4), then offset binary.
+    // |sample * volume| < 2^30 always, so the result stays within [-2048, 2047] and needs no saturation.
+    const uint32_t left_value = static_cast<uint32_t>(((static_cast<int32_t>(left) * volume) >> 19) + 2048);
+    const uint32_t right_value = static_cast<uint32_t>(((static_cast<int32_t>(right) * volume) >> 19) + 2048);
 
     // DHR12RD holds channel 1 in bits [11:0] and channel 2 in bits [27:16].
     return left_value | (right_value << 16U);
@@ -49,7 +50,7 @@ bool AudioInterface::Init()
 
     // Silence (mid-scale) everywhere, so the very first conversions do not thump.
     previous_sample_ = Sample{0, 0};
-    dac_dma_buffer_.fill(ToDualDacWord(Sample{0, 0}));
+    dac_dma_buffer_.fill(ToDualDacWord(Sample{0, 0}, Q15_MAX));
 
     return InitPins() && InitTimer() && InitDac() && InitDma();
 }
@@ -177,7 +178,7 @@ bool AudioInterface::StartAudio(Callback callback)
     }
 
     // Preload silence so the very first trigger does not latch the register's reset value.
-    dac_.Instance->DHR12RD = ToDualDacWord(Sample{0, 0});
+    dac_.Instance->DHR12RD = ToDualDacWord(Sample{0, 0}, Q15_MAX);
 
     SET_BIT(dac_.Instance->CR, DAC_CR_DMAEN1);
     __HAL_DAC_ENABLE(&dac_, DAC_CHANNEL_1);
@@ -228,6 +229,11 @@ void AudioInterface::FillBuffer(size_t half_index)
 
     uint32_t *dst = &dac_dma_buffer_[half_index * kDacSamplesPerDmaHalf];
 
+    const OutputTap tap = output_tap_;
+    const q15_t volume = volume_;
+    std::array<uint32_t, kDacSamplesPerDmaHalf> tap_frames;
+    uint32_t *tap_dst = tap_frames.data();
+
     for (const auto &sample : output_buffer)
     {
         const auto [target_left, target_right] = sample;
@@ -244,10 +250,16 @@ void AudioInterface::FillBuffer(size_t half_index)
             const int16_t right = static_cast<int16_t>(
                 previous_right + (((target_right - previous_right) * weight) / static_cast<int32_t>(kCallbackDownscale)));
 
-            *dst++ = ToDualDacWord(Sample{left, right});
+            *dst++ = ToDualDacWord(Sample{left, right}, volume);
+            *tap_dst++ = ToTapFrame(left, right);
         }
 
         previous_sample_ = sample;
+    }
+
+    if (tap != nullptr)
+    {
+        tap(tap_frames);
     }
 }
 

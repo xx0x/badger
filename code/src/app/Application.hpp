@@ -111,7 +111,7 @@ private:
     Presets presets_;
 
     /**
-     * @brief Master output gain in q15 domain.
+     * @brief Master output gain in q15 domain, handed to the AudioInterface, which applies it to the DAC only.
      */
     q15_t volume_ = SaveFile::kDefaultVolume;
 

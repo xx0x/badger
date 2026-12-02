@@ -124,6 +124,7 @@ set(APP_SOURCES
   src/hardware/Leds.cpp
   src/hardware/MidiHandler.cpp
   src/hardware/UsbMidiHandler.cpp
+  src/hardware/UsbAudio.cpp
   src/testmode/TestMode.cpp
   src/usb/usb_descriptors.c
   src/py32f071_it.c
@@ -162,16 +163,39 @@ if(NOT EXISTS "${TINYUSB_DIR}/src/tusb.c")
   message(FATAL_ERROR "TinyUSB not found in ${TINYUSB_DIR}. Run: git submodule update --init --recursive")
 endif()
 
+# Our fixes to TinyUSB live in patches/tinyusb and are applied to the submodule's working tree, which stays on
+# the upstream commit. Applied when configuring (so the first build is right) and checked again on every build,
+# in case the submodule was reset meanwhile. Already applied patches are skipped, see patches/apply_patches.cmake.
+find_package(Git REQUIRED)
+set(TINYUSB_PATCH_ARGS
+  -DGIT_EXECUTABLE=${GIT_EXECUTABLE}
+  -DPATCH_DIR=${CMAKE_CURRENT_SOURCE_DIR}/patches/tinyusb
+  -DTARGET_DIR=${TINYUSB_DIR}
+)
+execute_process(
+  COMMAND ${CMAKE_COMMAND} ${TINYUSB_PATCH_ARGS} -P ${CMAKE_CURRENT_SOURCE_DIR}/patches/apply_patches.cmake
+  RESULT_VARIABLE TINYUSB_PATCH_RESULT)
+if(NOT TINYUSB_PATCH_RESULT EQUAL 0)
+  message(FATAL_ERROR "Patching TinyUSB failed, see above")
+endif()
+add_custom_target(tinyusb_patches
+  COMMAND ${CMAKE_COMMAND} ${TINYUSB_PATCH_ARGS} -P ${CMAKE_CURRENT_SOURCE_DIR}/patches/apply_patches.cmake
+  COMMENT "Checking TinyUSB patches"
+  VERBATIM
+)
+
 set(TINYUSB_SOURCES
   ${TINYUSB_DIR}/src/tusb.c
   ${TINYUSB_DIR}/src/common/tusb_fifo.c
   ${TINYUSB_DIR}/src/device/usbd.c
   ${TINYUSB_DIR}/src/class/midi/midi_device.c
   ${TINYUSB_DIR}/src/class/cdc/cdc_device.c
+  ${TINYUSB_DIR}/src/class/audio/audio_device.c
   ${TINYUSB_DIR}/src/portable/mentor/musb/dcd_musb.c
 )
 
 add_library(tinyusb STATIC ${TINYUSB_SOURCES})
+add_dependencies(tinyusb tinyusb_patches)
 
 target_include_directories(tinyusb PUBLIC
   ${TINYUSB_DIR}/src
@@ -259,10 +283,10 @@ if(CMAKE_C_COMPILER_ID STREQUAL "GNU" AND CMAKE_C_COMPILER_VERSION VERSION_GREAT
   target_link_options(${PROJECT_NAME}.elf PRIVATE -Wl,--no-warn-rwx-segments)
 endif()
 
-# These two pull in tinyusb headers, which use flexible array members and anonymous structs.
+# These pull in tinyusb headers, which use flexible array members and anonymous structs.
 set_source_files_properties(src/usb/usb_descriptors.c
   PROPERTIES COMPILE_OPTIONS "-Wno-pedantic")
-set_source_files_properties(src/hardware/UsbMidiHandler.cpp
+set_source_files_properties(src/hardware/UsbMidiHandler.cpp src/hardware/UsbAudio.cpp
   PROPERTIES COMPILE_OPTIONS "-Wno-pedantic;-Wno-volatile")
 
 set(HEX_FILE "${CMAKE_BINARY_DIR}/${PROJECT_NAME}.hex")

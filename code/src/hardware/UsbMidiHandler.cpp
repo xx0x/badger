@@ -28,6 +28,7 @@ SOFTWARE.
 #include "py32f0xx_hal.h"
 #include "tusb.h"
 #include "usb/usb_descriptors.h"
+#include "utils/no_interrupts_block.hpp"
 
 // The test mode's serial port was opened or closed by a terminal
 extern "C" void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts)
@@ -67,8 +68,12 @@ bool UsbMidiHandler::Init(Mode mode)
     __HAL_RCC_PWR_CLK_ENABLE();
     __HAL_RCC_USB_CLK_ENABLE();
 
-    // Lower priority than the MIDI UART (0) and the audio DMA (1) so USB never delays audio.
-    HAL_NVIC_SetPriority(USB_IRQn, 3, 0);
+    // Above the audio DMA (1): USB audio loads its next packet in this interrupt, and it has to be there by the
+    // next frame's IN token, a millisecond on. An audio block takes over 1 ms in the heaviest presets, so held off
+    // by it, packets went missing. What it does is short (~60 us a millisecond while recording, mostly the packet
+    // copy) and the audio block has time to spare for it. Level with the MIDI UART (0): neither preempts the other,
+    // and a byte there takes 320 us to arrive.
+    HAL_NVIC_SetPriority(USB_IRQn, 0, 0);
 
     parser_.Reset();
 
@@ -98,7 +103,14 @@ void UsbMidiHandler::Update()
         return;
     }
 
-    tud_task();
+    // Without an RTOS, TinyUSB guards its state against the USB interrupt by masking just that one. An audio
+    // block preempting it there would hold the USB interrupt off for its whole length, over a millisecond in
+    // the heaviest presets, and USB audio misses a packet. So every call into TinyUSB from here runs with all
+    // interrupts off (none takes long), and tud_task() only when it has something to do.
+    if (tud_task_event_ready())
+    {
+        no_interrupts_block([]() { tud_task(); });
+    }
 
     if (mode_ == Mode::TEST_MODE_SERIAL)
     {
@@ -112,7 +124,7 @@ void UsbMidiHandler::Update()
     uint8_t buffer[kReadBufferSize];
     while (true)
     {
-        const uint32_t count = tud_midi_stream_read(buffer, sizeof(buffer));
+        const uint32_t count = no_interrupts_block([&]() { return tud_midi_stream_read(buffer, sizeof(buffer)); });
         if (count == 0)
         {
             break;
@@ -166,7 +178,8 @@ void UsbMidiHandler::SendRaw(const uint8_t *data, size_t length)
     }
 
     // Bytes that don't fit the TX FIFO are dropped, same as the TRS ring buffer does.
-    tud_midi_stream_write(kCableNumber, data, static_cast<uint32_t>(length));
+    // All interrupts off, see Update()
+    no_interrupts_block([&]() { tud_midi_stream_write(kCableNumber, data, static_cast<uint32_t>(length)); });
 }
 
 void UsbMidiHandler::SetRealTimeMessageCallback(RealTimeMessageCallback callback)

@@ -58,6 +58,13 @@ void Badger::Init()
     // NEXT held on startup: the test mode replaces the application, and the USB becomes a serial port for its report
     test_mode_active_ = TestMode::IsRequested(buttons);
 
+    // USB audio streams whatever the DAC plays to the computer. Not in the test mode, the USB is a serial port there.
+    if (!test_mode_active_)
+    {
+        usb_audio.Init();
+        audio.SetOutputTap(UsbAudio::WriteFrames);
+    }
+
     if (!(usb_midi.Init(test_mode_active_ ? UsbMidiHandler::Mode::TEST_MODE_SERIAL : UsbMidiHandler::Mode::MIDI) &&
           leds.Init() &&
           eeprom.Init() &&
