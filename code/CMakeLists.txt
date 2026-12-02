@@ -216,6 +216,9 @@ target_compile_options(tinyusb PRIVATE
   -ffunction-sections
   -fdata-sections
   -fno-common
+  # TinyUSB requires it (its own build sets it): e.g. the bare-metal event queue copies events as intptr_t words.
+  # Without it, gcc may keep reading the event's zero initializer in tud_task() and USB never enumerates.
+  -fno-strict-aliasing
   $<$<CONFIG:Debug>:-Og>
   $<$<NOT:$<CONFIG:Debug>>:-Os>
   -g3
