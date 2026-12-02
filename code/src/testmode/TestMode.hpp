@@ -121,9 +121,9 @@ private:
 
     // ----- Thresholds -----
 
-    /// Every analog threshold (pots, light sensors) has to stay reached for this long to count. Once in a while
-    /// the ADC scan puts a neighbouring channel's sample into one of the 8 averaged slots for ~1 ms, which is
-    /// enough to jump a dim light sensor past its thresholds; a hand on a knob or over a sensor is far slower.
+    /// Every analog threshold (pots, light sensors) has to stay reached for this long to count, so a momentary
+    /// spike can't pass a check (the ADC used to have those, see AnalogInputs::InitDma()); a hand on a knob or
+    /// over a sensor is far slower.
     static constexpr uint32_t kAnalogHoldMs = 50;
 
     /// A pot counts as turned fully down / up below / above these raw values (5% from each end).
@@ -149,7 +149,7 @@ private:
     /// Clock: how long each output level is given to reach the input before it is read.
     static constexpr uint32_t kClockSettleMs = 3;
 
-    /// CV IN: raw reading that counts as the 5V from TRUE. TRUE measures ~3600, this is about 4.4V.
+    /// CV IN: raw reading that counts as the 5V from TRUE. TRUE (4.8V) reads ~3610, this is about 4.3V.
     static constexpr uint16_t kCvTrueThreshold = 3200;
 
     /// CV IN: how long the reading has to stay above the threshold (a plugged patch cable stays).

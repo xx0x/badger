@@ -186,19 +186,20 @@ public:
 private:
     /**
      * @brief Below this raw ADC reading, the CV input is treated as 0V to reject noise picked up
-     *        by the unpatched banana jack (roughly 250 mV given the board's 5V-to-3.3V divider).
+     *        by the unpatched banana jack (roughly 270 mV, see kCvCalibrationMap).
      */
     static constexpr uint16_t kCvNoiseFloorRaw = 205;
 
     /**
      * @brief V/oct calibration: two raw ADC readings at known input voltages, mapped to the semitone
      *        offset each represents relative to 0V (standard 1V/octave = 12 semitones/volt), so the
-     *        line naturally extrapolates back to ~0 semitones at 0V. Placeholder values assume a
-     *        linear 0-5V input divided down to the 0-4095 ADC range (1V = 819, 4V = 3277) - replace
-     *        with values measured using a multimeter and a debug probe for precise calibration.
+     *        line naturally extrapolates back to ~0 semitones at 0V. Measured on a v2 board: TRUE patched
+     *        into CV IN is 4.8V at the jack (multimeter) and reads ~3610 raw, so 752 counts per volt
+     *        (the input diode and divider tolerances make it less than the nominal 4095 / 5V = 819).
      */
+    static constexpr float kCvRawPerVolt = 3610.0f / 4.8f;
     static constexpr auto kCvCalibrationMap = MapDef<float, 2>{
-        {819.0f, 3277.0f},   // raw ADC counts at 1V and 4V
+        {1.0f * kCvRawPerVolt, 4.0f * kCvRawPerVolt}, // raw ADC counts at 1V and 4V
         {12.0f, 48.0f}};     // corresponding semitone offsets from 0V (1 octave and 4 octaves up)
 
     /**
@@ -262,8 +263,9 @@ private:
     ADC_HandleTypeDef hadc_{};
     DMA_HandleTypeDef hdma_{};
 
-    // Written continuously by the DMA: kOversampling scans of all inputs, each one in AnalogInput order
-    std::array<volatile uint16_t, kInputCount * kOversampling> dma_buffer_{};
+    // Written continuously by the DMA: kOversampling scans of all inputs, each one in AnalogInput order.
+    // A whole 32-bit word per 12-bit result on purpose, see InitDma().
+    std::array<volatile uint32_t, kInputCount * kOversampling> dma_buffer_{};
 
     EnumArray<AnalogInput, uint16_t> values_;
     EnumArray<AnalogInput, uint16_t> frozen_values_;

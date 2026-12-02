@@ -399,7 +399,7 @@ CV_IN_TRUE_5V     OK  value 3605  (TRUE -> CV IN)
 
 - `OK` means done, `--` means still waiting. Knobs need both `low` and `high`, light sensors both `dark` and `bright`.
 - `value` is the live reading (0–4095), so a knob or sensor that doesn't respond at all is easy to spot. A light sensor counts as dark at 200 or below and as bright at 1200 or above – loose on purpose, it only shows the sensor isn't shorted or damaged. Each has to stay there for a moment.
-- `messages` and `levels` count the MIDI messages and clock levels that came back through the patch cables in a row. CV IN needs to read above 3200 (about 4.4V) for a moment.
+- `messages` and `levels` count the MIDI messages and clock levels that came back through the patch cables in a row. CV IN needs to read above 3200 (about 4.3V) for a moment.
 - `Result: PASS` means everything is done.
 
 To watch it, use the monitor script in [utils/test-mode](../utils/test-mode). It finds the Badger by itself, redraws the screen with every report and reconnects when the Badger restarts. Quit with Esc, Q or Ctrl-C. On macOS and Linux, the launcher sets up everything it needs on the first run (only Python 3 has to be installed):

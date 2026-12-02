@@ -98,7 +98,7 @@ bool AnalogInputs::Init()
     }
 
     if (HAL_ADC_Start_DMA(&hadc_,
-                          reinterpret_cast<uint32_t *>(const_cast<uint16_t *>(dma_buffer_.data())),
+                          const_cast<uint32_t *>(dma_buffer_.data()),
                           static_cast<uint32_t>(dma_buffer_.size())) != HAL_OK)
     {
         return false;
@@ -139,7 +139,12 @@ bool AnalogInputs::InitDma()
     hdma_.Init.PeriphInc = DMA_PINC_DISABLE;
     hdma_.Init.MemInc = DMA_MINC_ENABLE;
     hdma_.Init.PeriphDataAlignment = DMA_PDATAALIGN_HALFWORD;
-    hdma_.Init.MemDataAlignment = DMA_MDATAALIGN_HALFWORD;
+    // Every result goes to memory as a whole 32-bit word. With halfword writes (the obvious choice for 12-bit
+    // results), roughly every few seconds one result landed in RAM with the value written two transfers earlier,
+    // i.e. the previous halfword write to the same half of a word - another channel's reading, which jumped
+    // a light sensor or the CV input by hundreds of counts for ~1 ms. Measured on a v2 board (2026-12-02):
+    // ~0.25 such glitches per second with halfwords, none in 100 seconds with words.
+    hdma_.Init.MemDataAlignment = DMA_MDATAALIGN_WORD;
     hdma_.Init.Mode = DMA_CIRCULAR;
     hdma_.Init.Priority = DMA_PRIORITY_LOW;
 
