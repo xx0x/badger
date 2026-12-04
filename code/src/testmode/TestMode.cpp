@@ -690,17 +690,6 @@ void TestMode::BuildReport(uint32_t now)
         r.NewLine();
     }
 
-    // ----- Light sensors -----
-    r.NewLine().Append(kGroupTitles[Group::LIGHT_SENSORS]);
-    r.Append(ProgressName(GetProgress(Group::LIGHT_SENSORS))).Append(')').NewLine();
-    for (auto light_sensor : EnumRange<LightSensor>())
-    {
-        AppendStatus(kLightSensorNames[light_sensor], light_sensors_[light_sensor].Passed());
-        r.Append("value ").AppendPadded(Badger::analog_inputs.GetLightSensorRawValue(light_sensor), 4);
-        AppendRange("dark", "bright", light_sensors_[light_sensor]);
-        r.NewLine();
-    }
-
     // ----- Connections -----
     r.NewLine().Append(kGroupTitles[Group::CONNECTIONS]);
     r.Append(ProgressName(GetProgress(Group::CONNECTIONS))).Append(')').NewLine();
@@ -716,6 +705,17 @@ void TestMode::BuildReport(uint32_t now)
     AppendStatus(kConnectionNames[Connection::CV_IN], connections_[Connection::CV_IN]);
     r.Append("value ").AppendPadded(Badger::analog_inputs.GetCvInValue(), 4);
     r.Append("  (TRUE -> CV IN)").NewLine();
+
+    // ----- Light sensors -----
+    r.NewLine().Append(kGroupTitles[Group::LIGHT_SENSORS]);
+    r.Append(ProgressName(GetProgress(Group::LIGHT_SENSORS))).Append(')').NewLine();
+    for (auto light_sensor : EnumRange<LightSensor>())
+    {
+        AppendStatus(kLightSensorNames[light_sensor], light_sensors_[light_sensor].Passed());
+        r.Append("value ").AppendPadded(Badger::analog_inputs.GetLightSensorRawValue(light_sensor), 4);
+        AppendRange("dark", "bright", light_sensors_[light_sensor]);
+        r.NewLine();
+    }
 
     r.Append("= END =").NewLine();
 }

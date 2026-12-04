@@ -352,13 +352,13 @@ Then the checks start, in any order you like. Each LED shows one group:
 | LED    | Group         | <img src="./images/led-red.svg" alt="Red" style="width:16px;height:16px" /> Red          | <img src="./images/led-yellow.svg" alt="Yellow" style="width:16px;height:16px" /> Yellow                                   | <img src="./images/led-green.svg" alt="Green" style="width:16px;height:16px" /> Green          |
 | ------ | ------------- | ------------------ | ---------------------------------------------- | -------------------- |
 | Left   | Controls      | nothing done yet   | all buttons **or** all knobs done              | everything done      |
-| Center | Light sensors | nothing done yet   | all sensors dark **or** all sensors bright     | everything done      |
-| Right  | Connections   | none working       | some working                                   | all three working    |
+| Center | Connections   | none working       | some working                                   | all three working    |
+| Right  | Light sensors | nothing done yet   | all sensors dark **or** all sensors bright     | everything done      |
 
 - **Buttons**: press and release PREV, RAND and NEXT. NEXT has to be released after startup and pressed again.
 - **Knobs**: turn RHYTHM, SOUND and MELODY fully left and fully right.
 - **Light sensors**: cover each sensor (your palm can cover all three at once), then shine a light on each of them (a phone flashlight held close works well).
-- **Connections**: checked automatically, the right LED turns green within a second when all three are patched.
+- **Connections**: checked automatically, the center LED turns green within a second when all three are patched.
 
 Every single step that gets done blinks its LED <img src="./images/led-white.svg" alt="White" style="width:16px;height:16px" /> white and plays a short ding, so you can follow the progress even without a computer. When all three LEDs are green, the Badger passed, and the last ding is an octave higher. The two test tones then fade out, and a second later the Badger plays a song as a reward.
 
@@ -385,15 +385,15 @@ POT_RHYTHM        --  value 3139  low OK  high --
 POT_SOUND         --  value 1318  low --  high --
 POT_MELODY        --  value 1853  low --  high --
 
-= LIGHT SENSORS = (center LED: RED)
-LIGHT_Q1          --  value   79  dark OK  bright --
-LIGHT_Q2          --  value  412  dark --  bright --
-LIGHT_Q3          --  value   79  dark OK  bright --
-
-= CONNECTIONS = (right LED: GREEN)
+= CONNECTIONS = (center LED: GREEN)
 MIDI_SELF_PATCH   OK  messages 16/16  (MIDI OUT -> MIDI IN)
 CLOCK_SELF_PATCH  OK  levels 16/16  (CLOCK OUT -> CLOCK IN)
 CV_IN_TRUE_5V     OK  value 3605  (TRUE -> CV IN)
+
+= LIGHT SENSORS = (right LED: RED)
+LIGHT_Q1          --  value   79  dark OK  bright --
+LIGHT_Q2          --  value  412  dark --  bright --
+LIGHT_Q3          --  value   79  dark OK  bright --
 = END =
 ```
 

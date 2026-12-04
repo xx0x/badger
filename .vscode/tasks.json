@@ -88,9 +88,9 @@
     {
       "label": "manual_to_pdf",
       "type": "shell",
-      "command": "pandoc MANUAL.md --pdf-engine=weasyprint -o MANUAL.pdf --css=utils/markdown-to-pdf/style.css",
+      "command": "pandoc badger-full-manual-en.md --pdf-engine=weasyprint -o badger-full-manual-en.pdf --css=../utils/markdown-to-pdf/style.css",
       "options": {
-        "cwd": "${workspaceFolder}"
+        "cwd": "${workspaceFolder}/manuals"
       }
     }
   ]

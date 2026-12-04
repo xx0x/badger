@@ -48,8 +48,8 @@ namespace badger
  *          First every LED channel lights up on its own (red, green, blue, LED by LED), then the checks run,
  *          in any order, each LED showing one group:
  *          - Left: controls (every button pressed and released, every pot turned fully both ways)
- *          - Center: light sensors (every sensor covered, then lit up with a flashlight)
- *          - Right: connections (MIDI OUT -> MIDI IN, CLOCK OUT -> CLOCK IN, TRUE -> CV IN patched)
+ *          - Center: connections (MIDI OUT -> MIDI IN, CLOCK OUT -> CLOCK IN, TRUE -> CV IN patched)
+ *          - Right: light sensors (every sensor covered, then lit up with a flashlight)
  *
  *          A group is RED until something in it is done, YELLOW halfway (all buttons or all pots; all sensors dark
  *          or all bright; some of the connections) and GREEN once complete. Every single step done blinks its LED
@@ -223,8 +223,8 @@ private:
     enum class Group
     {
         CONTROLS,
-        LIGHT_SENSORS,
         CONNECTIONS,
+        LIGHT_SENSORS,
         COUNT
     };
 
@@ -286,8 +286,8 @@ private:
     static constexpr EnumArray<Connection, const char *> kConnectionNames = {"MIDI_SELF_PATCH", "CLOCK_SELF_PATCH",
                                                                              "CV_IN_TRUE_5V"};
     static constexpr EnumArray<Group, const char *> kGroupTitles = {"= CONTROLS = (left LED: ",
-                                                                    "= LIGHT SENSORS = (center LED: ",
-                                                                    "= CONNECTIONS = (right LED: "};
+                                                                    "= CONNECTIONS = (center LED: ",
+                                                                    "= LIGHT SENSORS = (right LED: "};
 
     /// Width of the name column in the report.
     static constexpr size_t kNameWidth = 18;
