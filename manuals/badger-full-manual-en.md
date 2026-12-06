@@ -45,7 +45,7 @@ Due to hardware limitations, multiple presets can share the same color!
 | 2   | <img src="./images/led-magenta.svg" alt="Magenta" style="width:16px;height:16px" /> **Witch Saw**  | Three detuned saw oscillators (plus sub) for dark/witch-house pads and leads     | Detune amount                 | Filter cutoff     | Filter resonance         |
 | 3   | <img src="./images/led-red.svg" alt="Red" style="width:16px;height:16px" /> **Organ**              | Chord organ – each note plays a full triad/voicing                               | Chord voicing (5 options)     | Filter cutoff     | Filter resonance         |
 | 4   | <img src="./images/led-green.svg" alt="Green" style="width:16px;height:16px" /> **Electric Piano** | FM electric piano                                                                | FM ratio                      | FM amount         | Tremolo depth            |
-| 5   | <img src="./images/led-blue.svg" alt="Blue" style="width:16px;height:16px" /> **Bell**             | Inharmonic FM bell                                                               | FM ratio                      | FM amount         | Tremolo depth            |
+| 5   | <img src="./images/led-blue.svg" alt="Blue" style="width:16px;height:16px" /> **Kitchen Pot**      | Inharmonic, metallic FM tone – like striking a pot                               | FM ratio                      | FM amount         | Tremolo depth            |
 | 6   | <img src="./images/led-cyan.svg" alt="Cyan" style="width:16px;height:16px" /> **Flute**            | Soft digital FM flute, holds its envelope while a note is held                   | FM ratio                      | FM amount         | Tremolo depth            |
 | 7   | <img src="./images/led-magenta.svg" alt="Magenta" style="width:16px;height:16px" /> **Chiptune**   | NES-style square wave lead with a sub-oscillator and an 8-bit pitch-slide effect | Sub-oscillator octave         | Pitch-slide depth | Additional noise amount  |
 | 8   | <img src="./images/led-red.svg" alt="Red" style="width:16px;height:16px" /> **Bass Guitar**        | Plucked-string bass (Karplus-Strong synthesis)                                   | Tone brightness               | Distortion drive  | Per-note tone randomness |
@@ -67,9 +67,9 @@ Drones are ambient, evolving textures – they ignore the step sequencer and ins
 
 | #   | Preset                                                                                                  | Description                         | Parameter A     | Parameter B        | Parameter C      |
 | --- | ------------------------------------------------------------------------------------------------------- | ----------------------------------- | --------------- | ------------------ | ---------------- |
-| 15  | <img src="./images/led-yellow.svg" alt="Yellow" style="width:16px;height:16px" /> **Rain & Thunder** | Dark, resonant noise-driven rumble  | Harmonic offset | Filter cutoff base | Filter resonance |
+| 15  | <img src="./images/led-yellow.svg" alt="Yellow" style="width:16px;height:16px" /> **Rain and Thunder** | Dark, resonant noise-driven rumble  | Harmonic offset | Filter cutoff base | Filter resonance |
 | 16  | <img src="./images/led-magenta.svg" alt="Magenta" style="width:16px;height:16px" /> **Digital Hive** | Bright, buzzing clustered harmonics | Harmonic offset | Filter cutoff base | Filter resonance |
-| 17  | <img src="./images/led-blue.svg" alt="Blue" style="width:16px;height:16px" /> **Under Water**        | Deep, muffled, slowly-moving bed    | Harmonic offset | Filter cutoff base | Filter resonance |
+| 17  | <img src="./images/led-blue.svg" alt="Blue" style="width:16px;height:16px" /> **Underwater**         | Deep, muffled, slowly-moving bed    | Harmonic offset | Filter cutoff base | Filter resonance |
 | 18  | <img src="./images/led-cyan.svg" alt="Cyan" style="width:16px;height:16px" /> **Bird Song**          | Chirpy, fast-moving high harmonics  | Harmonic offset | Filter cutoff base | Filter resonance |
 
 For all four Drone presets, the **Normal-layer knobs** shape the modulation instead of rhythm/melody:
@@ -98,7 +98,7 @@ Buttons work in two ways:
 - **Tap NEXT** goes to the next preset.
 
 
-### Normal layer (Drone presets – Rain & Thunder, Digital Hive...)
+### Normal layer (Drone presets – Rain and Thunder, Digital Hive...)
 
 <img src="./images/badger-drone-modes.png" alt="Badger Drone Modes Normal Layer" style="width:450px" />
 

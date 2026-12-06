@@ -210,21 +210,21 @@ private:
                                      .octave_offset = 1,
                                      .volume_compensation = q15(0.5f),
                                      .dsp = shared_dsp_},
-                                    PresetFm::kSpecsPiano};
+                                    PresetFm::kSpecsElectricPiano};
 
-    PresetFm preset_bell_{{.color = Color::BLUE,
+    PresetFm preset_kitchen_pot_{{.color = Color::BLUE,
                            .group_color = kMelodyGroupColor,
                            .octave_offset = 2,
                            .volume_compensation = q15(0.5f),
                            .dsp = shared_dsp_},
-                          PresetFm::kSpecsBell};
+                          PresetFm::kSpecsKitchenPot};
 
     PresetFm preset_flute_{{.color = Color::CYAN,
                             .group_color = kMelodyGroupColor,
                             .octave_offset = 2,
                             .volume_compensation = q15(0.5f),
                             .dsp = shared_dsp_},
-                           PresetFm::kSpecsDigiFlute};
+                           PresetFm::kSpecsFlute};
 
     PresetChiptune preset_chiptune_{Preset::Config{.color = Color::MAGENTA,
                                                    .group_color = kMelodyGroupColor,
@@ -274,7 +274,7 @@ private:
                                     .dsp = shared_dsp_},
                                    PresetPercussions::kSpecsClap};
 
-    PresetDrums preset_laser_drum_{{.color = Color::RED,
+    PresetDrums preset_laser_drums_{{.color = Color::RED,
                                     .group_color = kDrumsGroupColor,
                                     .octave_offset = 3,
                                     .volume_compensation = q15(.8f),
@@ -296,12 +296,12 @@ private:
                                             .dsp = shared_dsp_},
                                            PresetDrone::kSpecsDigitalHive};
 
-    PresetDrone preset_drone_under_water_{{.color = Color::BLUE,
+    PresetDrone preset_drone_underwater_{{.color = Color::BLUE,
                                            .group_color = kDroneGroupColor,
                                            .octave_offset = -2,
                                            .volume_compensation = q15(.8f),
                                            .dsp = shared_dsp_},
-                                          PresetDrone::kSpecsUnderWater};
+                                          PresetDrone::kSpecsUnderwater};
 
     PresetDrone preset_drone_bird_song_{{.color = Color::CYAN,
                                          .group_color = kDroneGroupColor,
@@ -323,7 +323,7 @@ private:
         &preset_witch_saw_,
         &preset_organ_,
         &preset_electric_piano_,
-        &preset_bell_,
+        &preset_kitchen_pot_,
         &preset_flute_,
         &preset_chiptune_,
         &preset_bass_guitar_,
@@ -334,12 +334,12 @@ private:
         &preset_tambourine_,
         &preset_woodblock_,
         &preset_clap_,
-        &preset_laser_drum_,
+        &preset_laser_drums_,
 
         // Drone
         &preset_drone_rain_thunder_,
         &preset_drone_digital_hive_,
-        &preset_drone_under_water_,
+        &preset_drone_underwater_,
         &preset_drone_bird_song_
 
     };

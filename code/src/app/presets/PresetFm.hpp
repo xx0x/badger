@@ -68,9 +68,9 @@ public:
     };
 
     /**
-     * @brief Piano-like FM voice with moderate index and short attack.
+     * @brief Electric Piano: piano-like FM voice with moderate index and short attack.
      */
-    static constexpr Specs kSpecsPiano = {
+    static constexpr Specs kSpecsElectricPiano = {
         .ratios = {
             Fraction(1, 1),
             Fraction(3, 2),
@@ -91,9 +91,9 @@ public:
         .attack_map = kNoAttackMap};
 
     /**
-     * @brief Soft digital flute with long attack and holdable envelope.
+     * @brief Flute: soft digital flute with long attack and holdable envelope.
      */
-    static constexpr Specs kSpecsDigiFlute = {
+    static constexpr Specs kSpecsFlute = {
         .ratios = {
             Fraction(1, 1),
             Fraction(4, 3),
@@ -114,9 +114,9 @@ public:
         .attack_map = kAttackMap};
 
     /**
-     * @brief Inharmonic bell with triangular operators.
+     * @brief Kitchen Pot: inharmonic, bell-like metallic voice with triangular operators.
      */
-    static constexpr Specs kSpecsBell = {
+    static constexpr Specs kSpecsKitchenPot = {
         .ratios = {
             Fraction(20, 10),
             Fraction(27, 10),
@@ -220,8 +220,8 @@ public:
     }
 
     /**
-     * @brief Only the variant that holds its amp envelope (the digital flute) sustains long enough to shape;
-     *        the piano and the bell are struck and decay on their own.
+     * @brief Only the variant that holds its amp envelope (the Flute) sustains long enough to shape;
+     *        the Electric Piano and the Kitchen Pot are struck and decay on their own.
      */
     bool AllowAftertouch() const override
     {

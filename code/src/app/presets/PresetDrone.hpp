@@ -148,9 +148,9 @@ public:
         OscMix{q15(0.45f), q15(0.2f)}};
 
     /**
-     * @brief Dark, resonant underwater bed.
+     * @brief Underwater: dark, resonant underwater bed.
      */
-    static constexpr Specs kSpecsUnderWater = {
+    static constexpr Specs kSpecsUnderwater = {
         .flavor = Flavor::LFO_FILTER_SWEEP,
         .filter_map = MapDef<float, 3>{
             {pot(0.0f), pot(0.5f), pot(1.0f)},
@@ -166,7 +166,7 @@ public:
         .light_sensor_target = LightSensorTarget::LFO_DEPTH};
 
     /**
-     * @brief Bright clustered harmonics with LFO-driving oscillator offsets.
+     * @brief Digital Hive: bright clustered harmonics with LFO-driving oscillator offsets.
      */
     static constexpr Specs kSpecsDigitalHive = {
         .flavor = Flavor::LFO_OFFSET_SWEEP,
@@ -184,7 +184,7 @@ public:
         .light_sensor_target = LightSensorTarget::OSC_OCTAVES};
 
     /**
-     * @brief Noise-heavy thunder texture with broad filter motion.
+     * @brief Rain and Thunder: noise-heavy thunder texture with broad filter motion.
      */
     static constexpr Specs kSpecsRainThunder = {
         .flavor = Flavor::LFO_FILTER_SWEEP,
@@ -202,7 +202,7 @@ public:
         .light_sensor_target = LightSensorTarget::LFO_DEPTH};
 
     /**
-     * @brief Digital bird singing.
+     * @brief Bird Song: digital bird singing.
      */
     static constexpr Specs kSpecsBirdSong = {
         .flavor = Flavor::LFO_OFFSET_SWEEP,
