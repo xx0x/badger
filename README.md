@@ -1,6 +1,6 @@
 # The Badger
 
-The Badger is an open-source synth that packs 18 presets – synths, drums, and drones – into a small, pocketable device. Use the knobs to steer its internal generative sequencer and tweak the melodies yourself, or hit the randomizer to discover new patterns and textures at the press of a button. It also comes with MIDI (both TRS and USB), CV, and clock connections for patching into a bigger setup – or chaining multiple Badgers together. The audio is not particularly hi-fi, but that's exactly where the fun lives. Take it with a grain of salt, but: “the cheapest, *fully featured* synth ever.”
+The Badger is an open-source synth that packs 18 presets – synths, drums, and drones – into a small, pocketable device. Use the knobs to steer its internal generative sequencer and tweak the melodies yourself, or hit the randomizer to discover new patterns and textures at the press of a button. It also comes with MIDI (both TRS and USB), USB Audio, CV, and clock connections for patching into a bigger setup – or chaining multiple Badgers together. The audio is not particularly hi-fi, but that's exactly where the fun lives. Take it with a grain of salt, but: “the cheapest, *fully featured* synth ever.”
 
 See [badger-quick-guide-en.pdf](./manuals/badger-quick-guide-en.pdf) for the quick guide.
 
