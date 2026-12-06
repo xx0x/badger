@@ -234,6 +234,12 @@ private:
     void LoadSavedSettings();
 
     /**
+     * @brief Builds the save file a blank or factory-reset device starts from.
+     * @note Needs presets_.Init() to have run, the default preset pots come from the presets.
+     */
+    SaveFile DefaultSaveFile() const;
+
+    /**
      * @brief Pushes save_file_ into the runtime state it describes.
      * @details Both startup paths go through this, so the SaveFile member defaults are what a
      *          factory-reset device actually comes up with - otherwise the defaults would only

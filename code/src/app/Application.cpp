@@ -106,8 +106,7 @@ void Application::FactoryReset()
 {
     // Force reset saved settings to defaults if a button is held during startup
     save_file_dirty_ = false;
-    save_file_ = {};
-    save_file_.preset_pots_storage = presets_.GetPresetPotStorage();
+    save_file_ = DefaultSaveFile();
     ApplySaveFile();
 
     bool success = save_file_handler_.SaveNow(save_file_);
@@ -140,8 +139,21 @@ void Application::LoadSavedSettings()
     {
         save_file_ = *loaded_save;
     }
+    else
+    {
+        save_file_ = DefaultSaveFile();
+    }
 
     ApplySaveFile();
+}
+
+SaveFile Application::DefaultSaveFile() const
+{
+    // The preset pots have no default in SaveFile itself (they would read back as all zeros), so
+    // they are taken from the presets, which set their own starting values in Presets::Init().
+    SaveFile file = {};
+    file.preset_pots_storage = presets_.GetPresetPotStorage();
+    return file;
 }
 
 void Application::ApplySaveFile()
