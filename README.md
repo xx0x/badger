@@ -2,11 +2,15 @@
 
 The Badger is an open-source synth that packs 18 presets – synths, drums, and drones – into a small, pocketable device. Use the knobs to steer its internal generative sequencer and tweak the melodies yourself, or hit the randomizer to discover new patterns and textures at the press of a button. It also comes with MIDI (both TRS and USB), USB Audio, CV, and clock connections for patching into a bigger setup – or chaining multiple Badgers together. The audio is not particularly hi-fi, but that's exactly where the fun lives. Take it with a grain of salt, but: “the cheapest, *fully featured* synth ever.”
 
-See [badger-quick-guide-en.pdf](./manuals/badger-quick-guide-en.pdf) for the quick guide.
+<img src="./images/badger.png" width="300" alt="The Badger">
 
-See [badger-full-manual-en.md](./manuals/badger-full-manual-en.md) or [badger-full-manual-en.pdf](./manuals/badger-full-manual-en.pdf) for the full user manual (controls, presets, MIDI...).
+## Guide, manual
 
-<img src="./images/badger.png" width="400" alt="The Badger">
+English Quick Guide: [badger-quick-guide-en.pdf](./manuals/badger-quick-guide-en.pdf)  
+Czech Quick Guide: [badger-quick-guide-cz.pdf](./manuals/badger-quick-guide-cz.pdf)
+
+English Full Manual (controls, presets, MIDI...):  
+[badger-full-manual-en.md](./manuals/badger-full-manual-en.md) or [badger-full-manual-en.pdf](./manuals/badger-full-manual-en.pdf)
 
 ## Technical Specs
 
@@ -20,7 +24,7 @@ See [badger-full-manual-en.md](./manuals/badger-full-manual-en.md) or [badger-fu
 - Stereo audio out using a 12-bit DAC
 - Headphone amplifier with 200mW per channel at 32Ω load
 - Patch points for analog clock in and out
-- Banana-style holes for CV IN (0.25V to 5V), ground, True (5V ref), False (0V ref)
+- Banana-style holes for CV IN (0.25V to 5V), ground, True (“5V”), False (“0V”)
 
 ## Schematic
 
