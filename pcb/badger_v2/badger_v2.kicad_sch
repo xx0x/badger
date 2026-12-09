@@ -22061,7 +22061,7 @@
 				)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_RGB_5050-6"
+		(property "Footprint" "badger:MHP5050DRGBCT"
 			(at 214.63 229.87 0)
 			(hide yes)
 			(show_name no)
@@ -22153,7 +22153,7 @@
 				)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_RGB_5050-6"
+		(property "Footprint" "badger:MHP5050DRGBCT"
 			(at 214.63 204.47 0)
 			(hide yes)
 			(show_name no)
@@ -22991,7 +22991,7 @@
 				)
 			)
 		)
-		(property "Footprint" "LED_SMD:LED_RGB_5050-6"
+		(property "Footprint" "badger:MHP5050DRGBCT"
 			(at 214.63 256.54 0)
 			(hide yes)
 			(show_name no)
