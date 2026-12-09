@@ -1,6 +1,6 @@
 # The Badger: Full User Manual
 
-“The cheapest *fully featured* synth ever.”
+“The cheapest *fully featured* synth ever.” (With a grain of salt.)
 
 Plug The Badger into USB power and slide the power switch to the right. It boots straight into **Preset #1 Synth (Yellow)**.
 
@@ -291,7 +291,6 @@ The Badger can respond to various MIDI messages. When a clock message is receive
 ## Saving & Memory
 
 Settings are automatically saved a few seconds after you stop touching a control that needs saving – you don't need to do anything.
-You may notice a brief blip in the audio when a save happens. This is normal – the same flash memory holds the firmware, so a save briefly pauses the CPU.
 
 - **What's saved:** main volume, clock tempo/source settings, MIDI channel, scale, root note, and every preset's own three knob positions.
 - **What's *not* saved:** which preset was active, and the octave transposition. Preset knobs moved via incoming MIDI CC are also *not* auto-saved, so a sequencer or DAW automating your knobs won't wear out the memory or overwrite your hand-tuned settings.
