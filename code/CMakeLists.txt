@@ -294,6 +294,7 @@ set_source_files_properties(src/hardware/UsbMidiHandler.cpp src/hardware/UsbAudi
   PROPERTIES COMPILE_OPTIONS "-Wno-pedantic;-Wno-volatile")
 
 set(HEX_FILE "${CMAKE_BINARY_DIR}/${PROJECT_NAME}.hex")
+set(MERGED_HEX_FILE "${CMAKE_BINARY_DIR}/${PROJECT_NAME}-merged.hex")
 set(BIN_FILE "${CMAKE_BINARY_DIR}/${PROJECT_NAME}.bin")
 set(UF2_FILE "${CMAKE_BINARY_DIR}/${PROJECT_NAME}.uf2")
 
@@ -311,6 +312,7 @@ set(PROBE_RS "probe-rs" CACHE STRING "Path to probe-rs executable")
 set(PROBE_RS_PROBE "" CACHE STRING "Optional probe selector for probe-rs, for example 'VID:PID:SERIAL'")
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/misc/jlink-command.in ${CMAKE_BINARY_DIR}/jlink-command.jlink @ONLY)
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/misc/jlink-bootloader-command.in ${CMAKE_BINARY_DIR}/jlink-bootloader-command.jlink @ONLY)
+configure_file(${CMAKE_CURRENT_SOURCE_DIR}/misc/jlink-batch-command.in ${CMAKE_BINARY_DIR}/jlink-batch-command.jlink @ONLY)
 
 add_custom_target(flash-jlink
   COMMAND ${JLINKEXE}
@@ -339,6 +341,8 @@ set(PROBE_RS_FLASH_COMMAND
 if(PROBE_RS_PROBE)
   list(APPEND PROBE_RS_FLASH_COMMAND --probe ${PROBE_RS_PROBE})
 endif()
+
+set(PROBE_RS_FLASH_BASE_COMMAND ${PROBE_RS_FLASH_COMMAND})
 
 set(PROBE_RS_FLASH_BOOTLOADER_COMMAND
   ${PROBE_RS_FLASH_COMMAND}
@@ -387,6 +391,40 @@ add_custom_target(flash-bootloader-probe-rs
   COMMAND ${PROBE_RS_FLASH_BOOTLOADER_COMMAND}
   COMMAND ${PROBE_RS_RESET_COMMAND}
   COMMENT "Flashing the TinyUF2 bootloader with probe-rs (${PROBE_RS_CHIP})"
+)
+
+# Batch flashing of fresh boards: the bootloader and the application merged into one HEX, flashed
+# after erasing the whole chip. utils/batch_jlink.sh and utils/batch_probe_rs.sh flash the same
+# merged HEX over and over, one board after another.
+add_custom_command(
+  OUTPUT ${MERGED_HEX_FILE}
+  COMMAND ${PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/misc/merge_hex.py
+    --output ${MERGED_HEX_FILE} ${BOOTLOADER_HEX_FILE} ${HEX_FILE}
+  DEPENDS ${PROJECT_NAME}.elf ${BOOTLOADER_HEX_FILE} ${CMAKE_CURRENT_SOURCE_DIR}/misc/merge_hex.py
+  COMMENT "Merging the bootloader and ${PROJECT_NAME}.hex into ${PROJECT_NAME}-merged.hex"
+  VERBATIM
+)
+
+add_custom_target(merged-hex DEPENDS ${MERGED_HEX_FILE})
+
+add_custom_target(batch-jlink
+  COMMAND ${JLINKEXE}
+    -noGui 1
+    -ExitOnError 1
+    -device ${JLINK_DEVICE}
+    -if swd
+    -speed 4000
+    -JLinkScriptFile ${CMAKE_CURRENT_SOURCE_DIR}/misc/jlink-script
+    -CommanderScript ${CMAKE_BINARY_DIR}/jlink-batch-command.jlink
+  DEPENDS merged-hex
+  COMMENT "Flashing ${PROJECT_NAME}-merged.hex (bootloader + app) with J-Link (erases the whole chip)"
+)
+
+add_custom_target(batch-probe-rs
+  COMMAND ${PROBE_RS_FLASH_BASE_COMMAND} --chip-erase --binary-format hex ${MERGED_HEX_FILE}
+  COMMAND ${PROBE_RS_RESET_COMMAND}
+  DEPENDS merged-hex
+  COMMENT "Flashing ${PROJECT_NAME}-merged.hex (bootloader + app) with probe-rs (erases the whole chip)"
 )
 
 add_custom_target(upload-uf2

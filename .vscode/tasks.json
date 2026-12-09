@@ -86,6 +86,24 @@
       "problemMatcher": []
     },
     {
+      "label": "batch_jlink",
+      "type": "shell",
+      "command": "cmake --build build --target batch-jlink",
+      "options": {
+        "cwd": "${workspaceFolder}/code"
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "batch_probe_rs",
+      "type": "shell",
+      "command": "cmake --build build --target batch-probe-rs",
+      "options": {
+        "cwd": "${workspaceFolder}/code"
+      },
+      "problemMatcher": []
+    },
+    {
       "label": "manual_to_pdf",
       "type": "shell",
       "command": "pandoc badger-full-manual-en.md --pdf-engine=weasyprint -o badger-full-manual-en.pdf --css=../utils/markdown-to-pdf/style.css",

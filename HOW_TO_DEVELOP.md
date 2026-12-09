@@ -92,3 +92,19 @@ These only erase the application region, so the bootloader survives.
 cmake --build build --target flash-jlink
 cmake --build build --target flash-probe-rs
 ```
+
+## Batch flashing fresh boards using a probe
+
+These build the app, merge it with the bootloader into `build/badger-merged.hex`, erase the whole chip and flash it, so a fresh board gets both in one step.
+
+```sh
+cmake --build build --target batch-jlink
+cmake --build build --target batch-probe-rs
+```
+
+To flash many boards, run one of these once and then use the batch scripts. They flash `badger-merged.hex` from the build directory, then ask for the next board: press Enter to flash again (also to retry after a failure), `q` to quit.
+
+```sh
+../utils/batch_jlink.sh
+../utils/batch_probe_rs.sh
+```
